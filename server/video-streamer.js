@@ -66,11 +66,8 @@ export class VideoStreamer {
     try {
       const args = [
         '-re',
-        '-f', 'image2pipe',
-        '-vcodec', 'mjpeg',
+        '-f', 'mjpeg',
         '-framerate', '15',
-        '-probesize', '32768',
-        '-analyzeduration', '0',
         '-i', 'pipe:0',
         '-c:v', 'libx264',
         '-pix_fmt', 'yuv420p',

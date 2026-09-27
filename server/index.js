@@ -188,11 +188,15 @@ wss.on('connection', (ws) => {
 
   let frameCount = 0;
   ws.on('message', (message, isBinary) => {
-    // If it's a binary message, it's a video frame from the simulator
-    if (isBinary || message instanceof Buffer) {
+    if (isBinary) {
+      if (message.length < 100) {
+        console.warn(`[WS] Dropping suspiciously small frame: ${message.length} bytes`);
+        return;
+      }
       frameCount++;
-      if (frameCount % 30 === 0) {
-        console.log(`[WS] Received ${frameCount} video frames from browser...`);
+      if (frameCount === 1 || frameCount % 30 === 0) {
+        const hex = message.toString('hex', 0, 4);
+        console.log(`[WS] Received ${frameCount} video frames. Size: ${message.length}, Magic: ${hex}`);
       }
       if (videoStreamer.isActive) {
         videoStreamer.pushFrame(message);

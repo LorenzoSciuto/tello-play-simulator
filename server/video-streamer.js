@@ -34,10 +34,17 @@ export class VideoStreamer {
     this.ffmpegPort = this.videoPort + 1; // 11112
     this.ffmpegSocket = dgram.createSocket('udp4');
     
+    let udpCount = 0;
     this.ffmpegSocket.on('message', (msg, rinfo) => {
       // Forward FFmpeg packet to the emulator's NAT hole
       if (this.isActive && this.target) {
+        udpCount++;
+        if (udpCount === 1 || udpCount % 100 === 0) {
+          console.log(`[Video Streamer] Forwarded ${udpCount} UDP packets to ${this.target.address}:${this.target.port}`);
+        }
         this.proxySocket.send(msg, this.target.port, this.target.address);
+        // Duplicate stream to local ffplay on port 11113 for debugging
+        this.proxySocket.send(msg, 11113, '127.0.0.1');
       }
     });
     

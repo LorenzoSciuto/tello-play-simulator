@@ -13,6 +13,7 @@
     "test:udp": "node scripts/test-tello-udp.js"
   },
   "dependencies": {
+    "canvas": "^3.2.3",
     "express": "^4.19.2",
     "three": "^0.165.0",
     "ws": "^8.17.0"

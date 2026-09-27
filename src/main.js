@@ -113,8 +113,24 @@ class SimulatorApp {
       }
     });
 
+    // Start background-resilient video loop
+    this.startVideoLoop();
+
     // Manual controls (Virtual joysticks & keyboard)
     this.manualControls = new ManualControls(this.dronePhysics, this.wsClient, this.hud);
+  }
+
+  startVideoLoop() {
+    setInterval(() => {
+      if (this.wsClient && this.wsClient.isConnected) {
+        this.streamRenderer.render(this.scene, this.fpvCamera);
+        this.streamCanvas.toBlob((blob) => {
+          if (blob) {
+            this.wsClient.sendVideoFrame(blob);
+          }
+        }, 'image/jpeg', 0.6);
+      }
+    }, 66); // ~15 FPS
   }
 
   initCameraControls() {
@@ -250,20 +266,6 @@ class SimulatorApp {
 
     // 5. Update HUD Telemetry
     this.hud.updateTelemetry(this.dronePhysics.getTelemetryState());
-
-    // 6. Render FPV Frame (Send 15 FPS to Node server)
-    if (this.wsClient && this.wsClient.isConnected) {
-        const now = performance.now();
-        if (now - this.lastFrameTime >= 66) { // ~15fps
-            this.lastFrameTime = now;
-            this.streamRenderer.render(this.scene, this.fpvCamera);
-            this.streamCanvas.toBlob((blob) => {
-                if (blob) {
-                    this.wsClient.sendVideoFrame(blob);
-                }
-            }, 'image/jpeg', 0.6);
-        }
-    }
 
     // 7. Render Main Frame
     this.renderer.render(this.scene, this.camera);

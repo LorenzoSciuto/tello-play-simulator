@@ -54,8 +54,14 @@ export class VideoStreamer {
     this.isActive = true;
     
     // In emulator NAT, clientIp is often 127.0.0.1 (host loopback from QEMU)
-    // We rely on the hole-punch to set the real target port.
-    console.log(`[Video Streamer] Starting H.264 video stream. Waiting for hole-punch...`);
+    // We rely on the hole-punch to set the real target port, but for physical devices
+    // on the same network, clientIp is correct and we shouldn't wait for a hole-punch.
+    if (!this.target || this.target.address === '127.0.0.1') {
+      this.target = { address: clientIp, port: this.videoPort };
+      console.log(`[Video Streamer] Target initialized to command client: ${clientIp}:${this.videoPort}`);
+    }
+
+    console.log(`[Video Streamer] Starting H.264 video stream...`);
 
     try {
       const args = [

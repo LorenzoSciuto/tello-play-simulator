@@ -186,9 +186,14 @@ wss.on('connection', (ws) => {
     clients: Array.from(udpBridge.clients.values())
   }));
 
+  let frameCount = 0;
   ws.on('message', (message, isBinary) => {
     // If it's a binary message, it's a video frame from the simulator
     if (isBinary || message instanceof Buffer) {
+      frameCount++;
+      if (frameCount % 30 === 0) {
+        console.log(`[WS] Received ${frameCount} video frames from browser...`);
+      }
       if (videoStreamer.isActive) {
         videoStreamer.pushFrame(message);
       }

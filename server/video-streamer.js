@@ -62,7 +62,9 @@ export class VideoStreamer {
         '-re',
         '-f', 'image2pipe',
         '-vcodec', 'mjpeg',
-        '-r', '15',
+        '-framerate', '15',
+        '-probesize', '32768',
+        '-analyzeduration', '0',
         '-i', 'pipe:0',
         '-c:v', 'libx264',
         '-pix_fmt', 'yuv420p',
@@ -81,6 +83,9 @@ export class VideoStreamer {
       let loggedStarted = false;
       this.ffmpegProcess.stderr.on('data', (data) => {
         const str = data.toString();
+        // UNCOMMENT THIS to debug ffmpeg issues:
+        console.log('[FFmpeg]', str.trim());
+        
         if (!loggedStarted && str.includes('Output #0')) {
           loggedStarted = true;
           console.log(`[Video Streamer] FFmpeg active. Proxying to emulator NAT hole if known.`);
@@ -116,9 +121,17 @@ export class VideoStreamer {
     this.isActive = false;
     if (this.ffmpegProcess) {
       try {
-        if (this.ffmpegProcess.stdin) this.ffmpegProcess.stdin.end();
-        this.ffmpegProcess.kill('SIGKILL');
-      } catch (e) {}
+        if (this.ffmpegProcess.stdin) {
+          this.ffmpegProcess.stdin.end(); // Closing stdin tells image2pipe to stop
+        }
+        // Give it 1 second to exit gracefully, then kill if stuck
+        const proc = this.ffmpegProcess;
+        setTimeout(() => {
+          if (!proc.killed) proc.kill('SIGKILL');
+        }, 1000);
+      } catch (e) {
+        console.error(`[Video Streamer] Error stopping ffmpeg:`, e);
+      }
       this.ffmpegProcess = null;
     }
   }

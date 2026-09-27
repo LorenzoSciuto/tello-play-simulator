@@ -126,4 +126,10 @@ export class WebSocketClient {
       }));
     }
   }
+
+  sendVideoFrame(blob) {
+    if (this.isConnected && this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(blob);
+    }
+  }
 }

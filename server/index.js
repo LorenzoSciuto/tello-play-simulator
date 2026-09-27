@@ -186,7 +186,15 @@ wss.on('connection', (ws) => {
     clients: Array.from(udpBridge.clients.values())
   }));
 
-  ws.on('message', (message) => {
+  ws.on('message', (message, isBinary) => {
+    // If it's a binary message, it's a video frame from the simulator
+    if (isBinary || message instanceof Buffer) {
+      if (videoStreamer.isActive) {
+        videoStreamer.pushFrame(message);
+      }
+      return;
+    }
+
     try {
       const data = JSON.parse(message.toString());
 

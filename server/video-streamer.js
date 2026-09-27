@@ -60,19 +60,23 @@ export class VideoStreamer {
     try {
       const args = [
         '-re',
-        '-f', 'lavfi',
-        '-i', "testsrc=size=960x720:rate=30,drawtext=text='TELLO 3D SIMULATOR FPV 720P':x=(w-text_w)/2:y=40:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.6",
+        '-f', 'image2pipe',
+        '-vcodec', 'mjpeg',
+        '-r', '15',
+        '-i', 'pipe:0',
         '-c:v', 'libx264',
         '-pix_fmt', 'yuv420p',
         '-profile:v', 'baseline',
         '-preset', 'ultrafast',
         '-tune', 'zerolatency',
+        '-g', '15',
+        '-x264-params', 'aud=0:sps-id=1:repeat-headers=1:no-sei=1',
         '-b:v', '2M',
         '-f', 'h264',
-        `udp://127.0.0.1:${this.ffmpegPort}?pkt_size=1400`
+        `udp://127.0.0.1:${this.ffmpegPort}?pkt_size=1024`
       ];
 
-      this.ffmpegProcess = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
+      this.ffmpegProcess = spawn('ffmpeg', args, { stdio: ['pipe', 'ignore', 'pipe'] });
 
       let loggedStarted = false;
       this.ffmpegProcess.stderr.on('data', (data) => {
@@ -99,13 +103,21 @@ export class VideoStreamer {
     }
   }
 
+  pushFrame(buffer) {
+    if (this.isActive && this.ffmpegProcess && this.ffmpegProcess.stdin && !this.ffmpegProcess.stdin.destroyed) {
+      // Write the JPEG binary buffer directly to FFmpeg's stdin
+      this.ffmpegProcess.stdin.write(buffer);
+    }
+  }
+
   stop() {
     if (!this.isActive && !this.ffmpegProcess) return;
     console.log(`[Video Streamer] Stopping video stream.`);
     this.isActive = false;
     if (this.ffmpegProcess) {
       try {
-        this.ffmpegProcess.kill('SIGINT');
+        if (this.ffmpegProcess.stdin) this.ffmpegProcess.stdin.end();
+        this.ffmpegProcess.kill('SIGKILL');
       } catch (e) {}
       this.ffmpegProcess = null;
     }

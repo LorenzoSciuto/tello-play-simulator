@@ -40,12 +40,21 @@ class SimulatorApp {
     this.camera.position.set(0, 1.5, -2.5);
 
     // 3. Renderer
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.container.appendChild(this.renderer.domElement);
+
+    // FPV Camera & Stream Renderer
+    this.fpvCamera = new THREE.PerspectiveCamera(82.6, 960 / 720, 0.05, 100);
+    this.streamCanvas = document.createElement('canvas');
+    this.streamCanvas.width = 960;
+    this.streamCanvas.height = 720;
+    this.streamRenderer = new THREE.WebGLRenderer({ canvas: this.streamCanvas, antialias: false, powerPreference: 'low-power', preserveDrawingBuffer: true });
+    this.streamRenderer.setSize(960, 720);
+    this.lastFrameTime = 0;
 
     // 4. Orbit Controls (Used in 'orbit' mode)
     this.orbitControls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -173,6 +182,19 @@ class SimulatorApp {
     const dronePos = this.dronePhysics.position;
     const yaw = this.dronePhysics.yaw;
 
+    // --- Always Update Secondary FPV Camera (for stream) ---
+    // Camera is located at local (0, 0.012, 0.06) relative to drone
+    const eyeOffset = new THREE.Vector3(0, 0.012, 0.06);
+    eyeOffset.applyEuler(this.droneModel.group.rotation);
+    const fpvPos = dronePos.clone().add(eyeOffset);
+    this.fpvCamera.position.copy(fpvPos);
+    
+    // Look forward along drone local heading and pitch
+    const lookDir = new THREE.Vector3(0, 0, 1.0);
+    lookDir.applyEuler(this.droneModel.group.rotation);
+    this.fpvCamera.lookAt(fpvPos.clone().add(lookDir));
+
+    // --- Update Main Camera (User View) ---
     if (this.cameraMode === 'chase') {
       // Third-person chase camera positioned behind and slightly above the drone
       const chaseDist = 1.6;
@@ -229,7 +251,21 @@ class SimulatorApp {
     // 5. Update HUD Telemetry
     this.hud.updateTelemetry(this.dronePhysics.getTelemetryState());
 
-    // 6. Render Frame
+    // 6. Render FPV Frame (Send 15 FPS to Node server)
+    if (this.wsClient && this.wsClient.isConnected) {
+        const now = performance.now();
+        if (now - this.lastFrameTime >= 66) { // ~15fps
+            this.lastFrameTime = now;
+            this.streamRenderer.render(this.scene, this.fpvCamera);
+            this.streamCanvas.toBlob((blob) => {
+                if (blob) {
+                    this.wsClient.sendVideoFrame(blob);
+                }
+            }, 'image/jpeg', 0.6);
+        }
+    }
+
+    // 7. Render Main Frame
     this.renderer.render(this.scene, this.camera);
   }
 }

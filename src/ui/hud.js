@@ -1,3 +1,6 @@
+// UDP command text and client addresses come from the network: never inject them as HTML
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 export class HUD {
   constructor() {
     this.elements = {};
@@ -115,9 +118,9 @@ export class HUD {
     if (this.elements.ipList && localIps) {
       this.elements.ipList.innerHTML = localIps.map(item => `
         <div class="ip-row">
-          <span class="ip-addr">${item.address}</span>
-          <span class="ip-iface">(${item.interface})</span>
-          <button class="copy-ip-btn" onclick="navigator.clipboard.writeText('${item.address}')">Copy</button>
+          <span class="ip-addr">${esc(item.address)}</span>
+          <span class="ip-iface">(${esc(item.interface)})</span>
+          <button class="copy-ip-btn" onclick="navigator.clipboard.writeText(this.parentElement.firstElementChild.textContent)">Copy</button>
         </div>
       `).join('');
     }
@@ -132,11 +135,11 @@ export class HUD {
 
     if (this.elements.commandLog) {
       this.elements.commandLog.innerHTML = this.logEntries.map(entry => `
-        <div class="log-line log-${entry.direction}">
+        <div class="log-line log-${esc(entry.direction)}">
           <span class="log-time">${entry.timestamp}</span>
-          <span class="log-dir">[${entry.direction.toUpperCase()}]</span>
-          <span class="log-msg">${entry.text}</span>
-          ${entry.client ? `<span class="log-client">${entry.client}</span>` : ''}
+          <span class="log-dir">[${esc(entry.direction.toUpperCase())}]</span>
+          <span class="log-msg">${esc(entry.text)}</span>
+          ${entry.client ? `<span class="log-client">${esc(entry.client)}</span>` : ''}
         </div>
       `).join('');
       this.elements.commandLog.scrollTop = this.elements.commandLog.scrollHeight;

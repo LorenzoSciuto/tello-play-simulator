@@ -34,7 +34,29 @@ function getLocalIps() {
 
 const app = express();
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({
+  server,
+  path: '/ws',
+  maxPayload: 4 * 1024 * 1024, // A 960x720 JPEG frame is ~100KB; cap what a client can make us buffer
+  // Browsers always send Origin. Reject pages from another host so a random website
+  // cannot drive the simulator through the visitor's browser (cross-site WebSocket hijacking).
+  verifyClient: ({ origin, req }) => {
+    if (!origin) return true; // Non-browser client
+    try {
+      return new URL(origin).hostname === new URL(`http://${req.headers.host}`).hostname;
+    } catch {
+      return false;
+    }
+  }
+});
+
+const HTTP_PORT = process.env.PORT || 3001;
+const CMD_PORT = 8889;
+const STATE_PORT = 8890;
+const VIDEO_PORT = 11111;
+
+// Video Streamer
+const videoStreamer = new VideoStreamer({ videoPort: VIDEO_PORT });
 
 // Connected WebSocket clients (browsers running Three.js simulator)
 const wsClients = new Set();
@@ -164,7 +186,6 @@ udpBridge.start();
 
 // Serve static frontend if built
 app.use(express.static(path.join(__dirname, '../dist')));
-app.use(express.json());
 
 // API Info endpoint
 app.get('/api/info', (req, res) => {

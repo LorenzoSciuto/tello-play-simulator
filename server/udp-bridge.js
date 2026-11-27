@@ -191,7 +191,14 @@ export class UdpBridge {
   }
 
   updateDroneState(newState) {
-    Object.assign(this.droneState, newState);
+    // Only accept known fields of the right type: a string where a number is expected
+    // would throw in broadcastState (toFixed) and take the whole server down.
+    for (const [key, value] of Object.entries(newState || {})) {
+      if (!Object.hasOwn(this.droneState, key)) continue;
+      if (typeof value !== typeof this.droneState[key]) continue;
+      if (typeof value === 'number' && !Number.isFinite(value)) continue;
+      this.droneState[key] = value;
+    }
   }
 
   broadcastState() {

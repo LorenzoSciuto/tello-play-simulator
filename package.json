@@ -13,14 +13,13 @@
     "test:udp": "node scripts/test-tello-udp.js"
   },
   "dependencies": {
-    "canvas": "^3.2.3",
-    "express": "^4.19.2",
-    "three": "^0.165.0",
-    "ws": "^8.17.0"
+    "express": "^5.3.0",
+    "three": "^0.187.0",
+    "ws": "^8.23.0"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2",
-    "vite": "^5.2.11"
+    "concurrently": "^10.0.7",
+    "vite": "^8.4.0"
   },
   "keywords": [
     "dji",
@@ -31,6 +30,6 @@
     "udp",
     "drone-simulator"
   ],
-  "author": "",
+  "author": "Wennovate",
   "license": "MIT"
 }

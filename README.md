@@ -2,6 +2,15 @@
 
 **Crash a virtual Tello, not a real one.**
 
+![JavaScript](https://img.shields.io/badge/JavaScript-ES_modules-F7DF1E?logo=javascript&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-20.19+-5FA04E?logo=nodedotjs&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-WebGL-000000?logo=threedotjs&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-build-646CFF?logo=vite&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![WebSocket](https://img.shields.io/badge/WebSocket-ws-010101?logo=socketdotio&logoColor=white)
+![FFmpeg](https://img.shields.io/badge/FFmpeg-H.264-007808?logo=ffmpeg&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A 3D drone simulator that speaks the real Tello SDK 2.0 over UDP. Point your app, your `djitellopy` script or your Scratch project at your computer's IP instead of the drone's, and it flies: same commands, same replies, same telemetry, same H.264 video stream. No code changes, no props to replace.
 
 ![The simulator flying through the hoop arena, with the HUD and the live UDP command log](docs/screenshot.png)

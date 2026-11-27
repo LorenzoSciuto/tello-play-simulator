@@ -1,123 +1,135 @@
-# 🛸 DJI Tello 3D Drone Simulator (Three.js + Real UDP Bridge)
+# 🛸 Tello Play Simulator
 
-A browser-based 3D DJI Tello drone simulator built with Three.js that communicates **identically to a physical DJI Tello drone** over Wi-Fi via UDP.
+**Crash a virtual Tello, not a real one.**
 
-Connect your mobile app, Python script (`djitellopy`), Scratch, or any Tello SDK client directly to your computer's IP address on UDP port `8889` to fly the virtual drone with live 3D physics and telemetry!
+A 3D drone simulator that speaks the real Tello SDK 2.0 over UDP. Point your app, your `djitellopy` script or your Scratch project at your computer's IP instead of the drone's, and it flies: same commands, same replies, same telemetry, same H.264 video stream. No code changes, no props to replace.
 
----
+![The simulator flying through the hoop arena, with the HUD and the live UDP command log](docs/screenshot.png)
 
-## 🌟 Features
+## Why
 
-- **Real UDP Network Control**:
-  - **Port 8889 (Control)**: Listens for standard DJI Tello SDK text commands (`command`, `takeoff`, `land`, `rc a b c d`, `up 50`, `cw 90`, `flip`, read queries) and returns official responses (`ok`, battery %, speed, height, etc.).
-  - **Port 8890 (State Telemetry)**: Broadcasts real-time drone telemetry packets at **10Hz** (`pitch:%d;roll:%d;yaw:%d;vgx:%d;vgy:%d;vgz:%d;h:%d;bat:%d;baro:%.2f;time:%d;\r\n`).
-  - **Port 11111 (Video Stream)**: Supports H.264 video feed stream when `streamon` is received.
-- **Three.js 3D Physics Simulation**:
-  - Detailed 3D procedural DJI Tello quadcopter model with spinning dual-blade propellers, camera module, and multi-color status LED.
-  - Realistic quadcopter flight dynamics: aerodynamic banking/tilt when translating, smooth inertia, altitude PID damping, and floor collision.
-  - Interactive flight arena with helipad, coordinate grid, and aerial neon obstacle hoops at 1.0m, 1.4m, and 1.8m.
-- **Cockpit & Flight HUD**:
-  - **3 Camera Modes**: Third-person **Chase Cam**, First-person **FPV Nose Cam** with reticle, and Free **Orbit Cam**.
-  - Real-time Artificial Horizon (attitude indicator), Compass heading tape, Altimeter, Speedometer, Battery bar, and Flight timer.
-  - Live rolling terminal logging all inbound UDP commands and outbound replies.
-- **On-Screen & Keyboard Manual Controls**:
-  - Dual virtual joysticks (Throttle/Yaw and Pitch/Roll) for touchscreens and mouse.
-  - Keyboard controls (`W/A/S/D`, `Arrows`, `Space` for Takeoff/Land, `ESC` for Emergency stop).
+- **Develop without the drone.** No battery swaps, no 13-minute flight limit, no indoor crashes.
+- **Test the real network path.** Your client talks actual UDP to ports `8889` / `8890` / `11111`, exactly as it would to the aircraft.
+- **See what your code does.** Every command and reply is logged live next to a 3D view of the flight.
 
----
+## Quick start
 
-## 🚀 Quick Start
-
-### 1. Start the Simulator with the Shell Script
-
-Run the included executable launch script:
+Requirements: Node.js 20.19+ (or 22.12+), and `ffmpeg` on your `PATH` if you want the video stream.
 
 ```bash
+git clone https://github.com/LorenzoSciuto/tello-play-simulator.git
+cd tello-play-simulator
 ./start.sh
 ```
 
-Or for development mode with hot-reloading (Vite + UDP):
+`start.sh` installs dependencies, builds the frontend, prints your LAN IP and opens **http://localhost:3001**. Keep that browser tab open: the page runs the flight physics, the server is the UDP bridge.
+
+Then fly it from anything that speaks Tello:
+
+```python
+from djitellopy import Tello
+
+tello = Tello(host="127.0.0.1")  # or your computer's LAN IP from another device
+tello.connect()
+tello.takeoff()
+tello.move_up(50)
+tello.rotate_clockwise(90)
+tello.flip_forward()
+tello.land()
+```
+
+Or by hand:
 
 ```bash
-./dev.sh
+echo -n "command" | nc -u -w1 127.0.0.1 8889   # -> ok
+echo -n "takeoff" | nc -u -w1 127.0.0.1 8889   # -> ok, once the drone is hovering
 ```
 
-The script will automatically:
-1. Verify dependencies and build the Three.js app.
-2. Detect your local Wi-Fi IP address (e.g. `192.168.1.202`).
-3. Display the **clickable links to the exposed web visualizer**:
-   - Local: `http://localhost:3001`
-   - Network: `http://192.168.1.202:3001`
-4. Automatically attempt to open your default web browser.
-5. Launch the UDP bridge on ports `8889` (control), `8890` (telemetry), and `11111` (video).
+### Connecting a phone app
 
-### 2. Open the Web Visualizer
+1. Put the phone and the computer on the same Wi-Fi network.
+2. Read the **DRONE IP** shown in the simulator's top bar (click it for details).
+3. Set that IP as the drone address in your app. The ports are the standard Tello ones.
 
-Open your browser to:
-```
-http://localhost:3000
-```
-(or `http://<YOUR_COMPUTER_IP>:3000` from any device on your local network).
+The Android emulator works too: the video stream follows the NAT hole-punch packet the app sends to port `11111`.
 
----
+## Features
 
-## 📱 How to Connect Your Mobile App
+- **Real protocol, three ports.** Commands and replies on `8889`, the state string at 10 Hz on `8890`, H.264 baseline video on `11111` after `streamon`.
+- **Blocking commands behave like the drone.** `takeoff`, `forward 100`, `cw 90` and friends reply `ok` only when the maneuver has actually finished in the simulation.
+- **Flight physics.** Banking, inertia, altitude hold, floor collision, flips, battery drain, and continuous `rc` stick control.
+- **FPV video from the drone's nose camera**, 960×720, encoded like the real thing so Android `MediaCodec` and `ffplay` decode it.
+- **Cockpit HUD.** Artificial horizon, heading, altitude, speed, battery, flight time, and a live UDP command log.
+- **Three cameras.** Chase, FPV and free orbit.
+- **Fly it yourself.** On-screen joysticks and keyboard, handy for checking how your app reacts to telemetry.
 
-1. Ensure your **mobile phone** and **computer** are connected to the **same local Wi-Fi network** (or phone hotspot).
-2. Look at the **DRONE IP** displayed in the top bar of the simulator (e.g. `192.168.1.202`).
-3. In your mobile app (e.g., custom Tello controller, TelloFPV, or test app), set the **Drone IP** to that IP address.
-4. Ensure the app sends commands to **UDP Port 8889**.
-5. Once your app connects or sends commands, the simulator HUD will show `MOBILE: <YOUR_PHONE_IP>` and the drone will respond immediately!
+## Supported SDK commands
 
----
+| Command | What it does | Reply |
+|---|---|---|
+| `command` | Enter SDK mode | `ok` |
+| `takeoff` / `land` | Auto takeoff to 1 m / auto land | `ok` when done |
+| `emergency` | Cut the motors | `ok` |
+| `stop` | Hover in place | `ok` |
+| `up` / `down` / `left` / `right` / `forward` / `back` `x` | Move `x` cm (20–500) | `ok` when done |
+| `cw` / `ccw` `x` | Rotate `x` degrees (1–3600) | `ok` when done |
+| `flip l` / `r` / `f` / `b` | Flip | `ok` when done |
+| `speed x` | Set speed (10–100 cm/s) | `ok` |
+| `rc a b c d` | Stick input, -100 to 100 (roll, pitch, throttle, yaw) | none, per spec |
+| `streamon` / `streamoff` | Start / stop video on `11111` | `ok` |
+| `battery?` `speed?` `time?` `height?` `temp?` `attitude?` `baro?` `acceleration?` `tof?` `wifi?` `sdk?` `sn?` | Read queries | the value |
 
-## 🕹️ Keyboard Controls
+Not simulated yet: `go`, `curve` and mission pad commands are acknowledged with `ok` but do not move the drone.
+
+## Keyboard controls
 
 | Key | Action |
-|-----|--------|
-| **T** or **Space** | Takeoff |
-| **L** or **Space** | Land |
-| **W / S** | Pitch Forward / Backward |
-| **A / D** | Roll Left / Right (Strafe) |
-| **Up / Down Arrow** | Throttle Up / Down (Altitude) |
-| **Left / Right Arrow** | Yaw Turn CCW / CW (Rotate) |
-| **Escape** | Emergency Motor Cut |
+|---|---|
+| `T` / `L` | Takeoff / land |
+| `Space` | Takeoff or land, whichever applies |
+| `W` `A` `S` `D` | Pitch and roll |
+| `↑` `↓` | Throttle |
+| `←` `→` | Yaw |
+| `F` | Flip forward |
+| `Esc` | Emergency stop |
 
----
+## How it works
 
-## 📡 Supported Tello SDK Commands
+```
+ Tello client                Node.js bridge                  Browser (Three.js)
+ app / script                server/                         src/
 
-| Command | Description | Response |
-|---------|-------------|----------|
-| `command` | Enter SDK control mode | `ok` |
-| `takeoff` | Auto takeoff to 1.0m altitude | `ok` |
-| `land` | Auto land and stop motors | `ok` |
-| `emergency` | Immediate motor stop | `ok` |
-| `stop` | Hover in place | `ok` |
-| `up x` / `down x` | Move up/down `x` cm (20–500) | `ok` |
-| `left x` / `right x` | Move left/right `x` cm (20–500) | `ok` |
-| `forward x` / `back x` | Move forward/back `x` cm (20–500) | `ok` |
-| `cw x` / `ccw x` | Rotate clockwise/counter-clockwise `x` degrees | `ok` |
-| `flip <l/r/f/b>` | Perform aerobatic flip | `ok` |
-| `speed x` | Set movement speed (10–100 cm/s) | `ok` |
-| `rc a b c d` | Real-time stick inputs (-100 to 100 for Roll, Pitch, Throttle, Yaw) | *(No response per spec)* |
-| `streamon` / `streamoff` | Start / stop H.264 video feed on port 11111 | `ok` |
-| `battery?` | Read current battery percentage | `100` |
-| `speed?` | Read speed (cm/s) | `10.0` |
-| `time?` | Read flight time | `15s` |
-| `height?` | Read height (cm) | `100` |
-| `temp?` | Read temperature range | `52~58` |
-| `attitude?` | Read `pitch:%d;roll:%d;yaw:%d;` | Formatted string |
-| `baro?` | Read barometer altitude (m) | `1.00` |
-| `acceleration?` | Read accelerometer values | Formatted string |
-| `tof?` | Read time-of-flight distance (cm) | `100` |
+   commands  ── UDP 8889 ──▶  UdpBridge  ── WebSocket ──▶  DronePhysics + 3D scene
+   replies   ◀─ UDP 8889 ──      │       ◀─ result ─────    (source of truth)
+   state     ◀─ UDP 8890 ──      │       ◀─ telemetry 10 Hz
+   video     ◀─ UDP 11111 ─  VideoStreamer ◀─ JPEG frames ─  FPV camera
+                             (ffmpeg → H.264)
+```
 
----
+The browser is the source of truth for the drone; the server only translates between UDP and WebSocket. With no browser connected the server still answers every command, faking a plausible execution time, so protocol tests can run headless.
 
-## 🧪 Automated Protocol Verification
-
-You can test the entire UDP command and telemetry pipeline with the included test script:
+## Development
 
 ```bash
-npm run test:udp
+npm install
+npm run dev        # backend on :3001 + Vite dev server with hot reload on :3000
+npm run build      # production build into dist/
+npm start          # serve dist/ and the UDP bridge on :3001 (PORT overrides)
+npm run test:udp   # protocol smoke test against a running server
 ```
+
+`./dev.sh` wraps `npm run dev` and prints the LAN addresses. In dev mode open **http://localhost:3000**; in production it is **:3001**. `start.sh` builds only when `dist/` is missing, so delete `dist/` after changing `src/`.
+
+Video debugging (needs `ffplay`): `./play_stream.sh` plays the debug copy of the stream the server mirrors to UDP `11113`; `./test_pipeline.sh` sends a synthetic test pattern to the same port to check your player without the simulator.
+
+## Security
+
+Like the drone it imitates, the simulator has **no authentication**. It listens on all interfaces so that phones on your network can reach it, which means anyone on that network can fly it and request the video stream. Run it on a network you trust and never expose its ports to the internet.
+
+## Disclaimer
+
+This is an independent project, not affiliated with or endorsed by DJI or Ryze Tech. "DJI", "Tello" and "Ryze" are trademarks of their respective owners.
+
+## License
+
+[MIT](LICENSE)

@@ -287,7 +287,7 @@ server.listen(HTTP_PORT, '0.0.0.0', () => {
   const primaryIp = ips.length > 0 ? ips[0].address : '127.0.0.1';
 
   console.log('\n============================================================');
-  console.log('   DJI TELLO THREE.JS 3D DRONE SIMULATOR & UDP BRIDGE      ');
+  console.log('   TELLO PLAY SIMULATOR & UDP BRIDGE                       ');
   console.log('============================================================');
   console.log(`  🌐 Web 3D Visualizer:    http://localhost:${HTTP_PORT} (or http://${primaryIp}:${HTTP_PORT})`);
   console.log(`  📡 WebSocket API Server: http://0.0.0.0:${HTTP_PORT}`);

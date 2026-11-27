@@ -1,7 +1,7 @@
 {
   "name": "tello-play-simulator",
   "version": "1.0.0",
-  "description": "DJI Tello 3D Drone Simulator in Three.js with real UDP Wi-Fi network interface",
+  "description": "3D drone simulator that speaks the Tello SDK over UDP, with telemetry and H.264 video. Not affiliated with DJI or Ryze Tech.",
   "type": "module",
   "scripts": {
     "dev:client": "vite",

@@ -128,7 +128,9 @@ Like the drone it imitates, the simulator has **no authentication**. It listens 
 
 ## Disclaimer
 
-This is an independent project, not affiliated with or endorsed by DJI or Ryze Tech. "DJI", "Tello" and "Ryze" are trademarks of their respective owners.
+This is an independent open-source project. It is not affiliated with, endorsed by or sponsored by DJI or Ryze Tech, and it contains no code, firmware or assets from either company: it only implements the publicly documented Tello SDK text protocol so that compatible clients can be tested without the aircraft. "DJI", "Tello" and "Ryze" are trademarks of their respective owners, used here only to describe compatibility.
+
+The software is provided as is, for development and education. Behavior that works in the simulator is not guaranteed to be safe on a real drone: test carefully and follow your local regulations when you fly for real.
 
 ## License
 

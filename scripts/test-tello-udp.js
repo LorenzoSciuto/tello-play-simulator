@@ -4,7 +4,7 @@ const CMD_PORT = 8889;
 const STATE_PORT = 8890;
 const HOST = '127.0.0.1';
 
-console.log('=== DJI TELLO UDP PROTOCOL VERIFICATION TEST ===\n');
+console.log('=== TELLO UDP PROTOCOL VERIFICATION TEST ===\n');
 
 // 1. Create client socket to send commands to 8889
 const clientSocket = dgram.createSocket('udp4');
@@ -18,7 +18,7 @@ stateSocket.on('message', (msg) => {
   statePacketsReceived++;
   const text = msg.toString('utf-8');
   if (statePacketsReceived === 1) {
-    console.log(`[PASS] Received DJI Tello State Packet on UDP 8890:`);
+    console.log(`[PASS] Received Tello state packet on UDP 8890:`);
     console.log(`       "${text.trim()}"\n`);
   }
 });
@@ -97,7 +97,7 @@ async function runTests() {
     console.log(`[PASS] Response: "${res7}" (Expected: "ok")\n`);
 
     console.log('============================================================');
-    console.log('  ALL DJI TELLO UDP PROTOCOL VERIFICATION TESTS PASSED!     ');
+    console.log('  ALL TELLO UDP PROTOCOL VERIFICATION TESTS PASSED!         ');
     console.log('============================================================\n');
 
     cleanup();

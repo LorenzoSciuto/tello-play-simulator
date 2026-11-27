@@ -14,7 +14,7 @@ NC='\033[0m' # No Color
 
 echo -e "${CYAN}${BOLD}"
 echo "============================================================"
-echo "    🛸 DJI TELLO SIMULATOR - DEV MODE (VITE + UDP)          "
+echo "    🛸 TELLO PLAY SIMULATOR - DEV MODE (VITE + UDP)         "
 echo "============================================================"
 echo -e "${NC}"
 

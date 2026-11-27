@@ -46,6 +46,7 @@ export class ManualControls {
     if (btnReset) {
       btnReset.addEventListener('click', () => {
         this.hud.addLog('ui', 'RESET drone to helipad');
+        this.dronePhysics.cancelActiveTask();
         this.dronePhysics.position.set(0, 0.02, 0);
         this.dronePhysics.velocity.set(0, 0, 0);
         this.dronePhysics.yaw = 0;

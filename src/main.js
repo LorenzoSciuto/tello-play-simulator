@@ -54,7 +54,7 @@ class SimulatorApp {
     this.streamCanvas.height = 720;
     this.streamRenderer = new THREE.WebGLRenderer({ canvas: this.streamCanvas, antialias: false, powerPreference: 'low-power', preserveDrawingBuffer: true });
     this.streamRenderer.setSize(960, 720);
-    this.lastFrameTime = 0;
+    this.frameEncoding = false;
 
     // 4. Orbit Controls (Used in 'orbit' mode)
     this.orbitControls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -113,24 +113,37 @@ class SimulatorApp {
       }
     });
 
-    // Start background-resilient video loop
-    this.startVideoLoop();
+    // Start background-resilient simulation/video loop
+    this.startBackgroundTicker();
 
     // Manual controls (Virtual joysticks & keyboard)
     this.manualControls = new ManualControls(this.dronePhysics, this.wsClient, this.hud);
   }
 
-  startVideoLoop() {
-    setInterval(() => {
-      if (this.wsClient && this.wsClient.isConnected) {
-        this.streamRenderer.render(this.scene, this.fpvCamera);
-        this.streamCanvas.toBlob((blob) => {
-          if (blob) {
-            this.wsClient.sendVideoFrame(blob);
-          }
-        }, 'image/jpeg', 0.6);
+  // Timers on the main thread are throttled to ~1Hz (or less) in background tabs and
+  // requestAnimationFrame stops entirely, which would freeze both the physics and the
+  // video sent to the app. Timers inside a Worker are not throttled, so a Worker drives
+  // the video at ~15 FPS and steps the simulation while the tab is hidden.
+  startBackgroundTicker() {
+    const workerSrc = 'setInterval(() => postMessage(0), 66);';
+    const worker = new Worker(URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' })));
+    worker.onmessage = () => {
+      if (document.hidden) this.step();
+      this.sendVideoFrame();
+    };
+  }
+
+  sendVideoFrame() {
+    if (!this.wsClient.isConnected || !this.wsClient.streamOn) return;
+    if (this.frameEncoding) return; // Previous JPEG still encoding: skip rather than pile up
+    this.frameEncoding = true;
+    this.streamRenderer.render(this.scene, this.fpvCamera);
+    this.streamCanvas.toBlob((blob) => {
+      this.frameEncoding = false;
+      if (blob) {
+        this.wsClient.sendVideoFrame(blob);
       }
-    }, 66); // ~15 FPS
+    }, 'image/jpeg', 0.6);
   }
 
   initCameraControls() {
@@ -249,7 +262,14 @@ class SimulatorApp {
 
   animate() {
     requestAnimationFrame(() => this.animate());
+    this.step();
 
+    // Render Main Frame
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  // Advance simulation state; called from rAF when visible and from the Worker when hidden
+  step() {
     const delta = Math.min(this.clock.getDelta(), 0.1);
 
     // 1. Update Physics
@@ -266,9 +286,6 @@ class SimulatorApp {
 
     // 5. Update HUD Telemetry
     this.hud.updateTelemetry(this.dronePhysics.getTelemetryState());
-
-    // 7. Render Main Frame
-    this.renderer.render(this.scene, this.camera);
   }
 }
 

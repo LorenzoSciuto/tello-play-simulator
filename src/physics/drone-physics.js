@@ -66,7 +66,7 @@ export class DronePhysics {
         return this.emergencyStop();
 
       case 'stop':
-        this.activeTask = null;
+        this.cancelActiveTask();
         this.rc = { roll: 0, pitch: 0, throttle: 0, yaw: 0 };
         this.velocity.set(0, 0, 0);
         if (this.state === DroneState.FLYING) this.state = DroneState.HOVER;
@@ -134,9 +134,23 @@ export class DronePhysics {
 
     // If active discrete task was running, RC stick input cancels it
     if (roll !== 0 || pitch !== 0 || throttle !== 0 || yaw !== 0) {
-      if (this.activeTask) this.activeTask = null;
+      this.cancelActiveTask();
       this.state = DroneState.FLYING;
     }
+  }
+
+  // Abort the running discrete task and settle its command promise, so the UDP reply
+  // for the interrupted command is sent now instead of after the server's safety timeout
+  cancelActiveTask() {
+    const task = this.activeTask;
+    if (!task) return;
+    this.activeTask = null;
+    if (task.type === 'FLIP') {
+      this.isFlipping = false;
+      this.pitch = 0;
+      this.roll = 0;
+    }
+    if (task.resolve) task.resolve('error');
   }
 
   startTakeoff() {
@@ -148,6 +162,7 @@ export class DronePhysics {
 
     return new Promise((resolve) => {
       this.activeTask = {
+        resolve,
         type: 'TAKEOFF',
         targetHeight: 1.0, // 100cm hover
         onComplete: () => {
@@ -162,12 +177,13 @@ export class DronePhysics {
 
   startLanding() {
     if (this.state === DroneState.DISARMED) return 'error';
+    this.cancelActiveTask();
     this.state = DroneState.LANDING;
-    this.activeTask = null;
     this.droneModel.setLedColor(0xf59e0b, true); // Amber blinking
 
     return new Promise((resolve) => {
       this.activeTask = {
+        resolve,
         type: 'LANDING',
         onComplete: () => {
           this.state = DroneState.DISARMED;
@@ -184,8 +200,8 @@ export class DronePhysics {
   }
 
   emergencyStop() {
+    this.cancelActiveTask();
     this.state = DroneState.EMERGENCY;
-    this.activeTask = null;
     this.rc = { roll: 0, pitch: 0, throttle: 0, yaw: 0 };
     this.droneModel.setPropellerSpeed(0);
     this.droneModel.setLedColor(0xef4444, true); // Red emergency
@@ -194,6 +210,7 @@ export class DronePhysics {
 
   startDiscreteMove(direction, distCm) {
     if (this.state === DroneState.DISARMED || this.state === DroneState.LANDING) return 'error';
+    this.cancelActiveTask();
     this.state = DroneState.FLYING;
 
     const distM = distCm / 100;
@@ -221,6 +238,7 @@ export class DronePhysics {
 
     return new Promise((resolve) => {
       this.activeTask = {
+        resolve,
         type: 'MOVE',
         startPos,
         targetPos,
@@ -237,6 +255,7 @@ export class DronePhysics {
 
   startRotation(dir, angleDeg) {
     if (this.state === DroneState.DISARMED || this.state === DroneState.LANDING) return 'error';
+    this.cancelActiveTask();
     this.state = DroneState.FLYING;
 
     const rad = (angleDeg * Math.PI) / 180;
@@ -248,6 +267,7 @@ export class DronePhysics {
 
     return new Promise((resolve) => {
       this.activeTask = {
+        resolve,
         type: 'ROTATE',
         startYaw,
         targetYaw,
@@ -265,6 +285,7 @@ export class DronePhysics {
     if (this.state === DroneState.DISARMED || this.state === DroneState.LANDING) return 'error';
     if (this.battery < 50) return 'error';
     if (this.isFlipping) return 'error';
+    this.cancelActiveTask();
 
     this.isFlipping = true;
     this.flipProgress = 0;
@@ -277,6 +298,7 @@ export class DronePhysics {
 
     return new Promise((resolve) => {
       this.activeTask = {
+        resolve,
         type: 'FLIP',
         dir,
         startY,

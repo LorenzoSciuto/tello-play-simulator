@@ -36,16 +36,12 @@ const app = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
 
-const HTTP_PORT = process.env.PORT || 3001;
-const CMD_PORT = 8889;
-const STATE_PORT = 8890;
-const VIDEO_PORT = 11111;
-
-// Video Streamer
-const videoStreamer = new VideoStreamer({ videoPort: VIDEO_PORT });
-
 // Connected WebSocket clients (browsers running Three.js simulator)
 const wsClients = new Set();
+
+// Only one browser tab feeds the video encoder; interleaving frames from several tabs
+// would mix camera views and double the frame rate seen by FFmpeg.
+let videoSourceWs = null;
 
 // Broadcast a message to all connected Three.js browser clients
 function broadcastToFrontend(data) {
@@ -55,6 +51,18 @@ function broadcastToFrontend(data) {
       client.send(json);
     }
   }
+}
+
+function startStream(clientIp) {
+  videoStreamer.start(clientIp);
+  udpBridge.droneState.streamOn = true;
+  broadcastToFrontend({ type: 'STREAM_STATE', on: true });
+}
+
+function stopStream() {
+  videoStreamer.stop();
+  udpBridge.droneState.streamOn = false;
+  broadcastToFrontend({ type: 'STREAM_STATE', on: false });
 }
 
 // Track pending commands awaiting physics/maneuver completion
@@ -97,10 +105,10 @@ const udpBridge = new UdpBridge({
   videoPort: VIDEO_PORT,
   onCommand: ({ raw, cmd, args, client }) => {
     if (cmd === 'streamon') {
-      videoStreamer.start(client.address);
+      startStream(client.address);
       return 'ok';
     } else if (cmd === 'streamoff') {
-      videoStreamer.stop();
+      stopStream();
       return 'ok';
     }
 
@@ -183,12 +191,17 @@ wss.on('connection', (ws) => {
     statePort: STATE_PORT,
     videoPort: VIDEO_PORT,
     droneState: udpBridge.droneState,
-    clients: Array.from(udpBridge.clients.values())
+    clients: Array.from(udpBridge.clients.values()),
+    streamOn: videoStreamer.isActive
   }));
 
   let frameCount = 0;
   ws.on('message', (message, isBinary) => {
     if (isBinary) {
+      if (!videoSourceWs || videoSourceWs.readyState !== WebSocket.OPEN) {
+        videoSourceWs = ws;
+      }
+      if (ws !== videoSourceWs) return;
       if (message.length < 100) {
         console.warn(`[WS] Dropping suspiciously small frame: ${message.length} bytes`);
         return;
@@ -223,9 +236,9 @@ wss.on('connection', (ws) => {
         // Simulate as if it was received via UDP or manual override
         console.log(`[Manual Control] Command: "${data.command}"`);
         if (data.command === 'streamon' && udpBridge.lastClient) {
-          videoStreamer.start(udpBridge.lastClient.address);
+          startStream(udpBridge.lastClient.address);
         } else if (data.command === 'streamoff') {
-          videoStreamer.stop();
+          stopStream();
         }
       }
     } catch (e) {
@@ -235,6 +248,7 @@ wss.on('connection', (ws) => {
 
   ws.on('close', () => {
     wsClients.delete(ws);
+    if (videoSourceWs === ws) videoSourceWs = null;
     console.log(`[WebSocket] Three.js simulator client disconnected. Active: ${wsClients.size}`);
     // If no browser clients remain, resolve all pending commands so UDP does not hang
     if (wsClients.size === 0) {

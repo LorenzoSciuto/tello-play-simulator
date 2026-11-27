@@ -5,6 +5,9 @@ export class WebSocketClient {
     this.onClientConnected = options.onClientConnected || (() => {});
     this.onConnectionStatus = options.onConnectionStatus || (() => {});
 
+    // True while the backend is encoding video (streamon received); frames are only sent then
+    this.streamOn = false;
+
     this.ws = null;
     this.isConnected = false;
     this.reconnectTimer = null;
@@ -45,6 +48,7 @@ export class WebSocketClient {
       this.ws.onclose = () => {
         console.log('[WS Client] Disconnected. Retrying in 2s...');
         this.isConnected = false;
+        this.streamOn = false;
         this.onConnectionStatus(false);
         this.stopTelemetryLoop();
         this.scheduleReconnect();
@@ -70,7 +74,12 @@ export class WebSocketClient {
   handleMessage(data) {
     switch (data.type) {
       case 'INIT':
+        this.streamOn = !!data.streamOn;
         this.onInit(data);
+        break;
+
+      case 'STREAM_STATE':
+        this.streamOn = !!data.on;
         break;
 
       case 'UDP_COMMAND':

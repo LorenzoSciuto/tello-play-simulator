@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+    <!-- Background -->
+    <path fill="#0F172A" d="M0,0h108v108h-108z" />
+    <path stroke="#1E293B" stroke-width="1.5" fill="none" d="M54,18 A36,36 0 1,0 54,90 A36,36 0 1,0 54,18 Z" />
+    <path stroke="#334155" stroke-width="1" stroke-opacity="0.4" fill="none" d="M54,28 A26,26 0 1,0 54,80 A26,26 0 1,0 54,28 Z" />
+
+    <!-- 4 Diagonal Quadcopter Motor Arms -->
+    <path stroke="#64748B" stroke-width="5" stroke-linecap="round" d="M34,34 L74,74 M74,34 L34,74" />
+
+    <!-- 4 Rotor Hub Circles -->
+    <!-- Front-Left Motor -->
+    <circle fill="#1E293B" stroke="#0284C7" stroke-width="2.5" cx="32" cy="32" r="10" />
+    <circle fill="#38BDF8" cx="32" cy="32" r="3.5" />
+    
+    <!-- Front-Right Motor -->
+    <circle fill="#1E293B" stroke="#0284C7" stroke-width="2.5" cx="76" cy="32" r="10" />
+    <circle fill="#38BDF8" cx="76" cy="32" r="3.5" />
+
+    <!-- Back-Left Motor -->
+    <circle fill="#1E293B" stroke="#0284C7" stroke-width="2.5" cx="32" cy="76" r="10" />
+    <circle fill="#38BDF8" cx="32" cy="76" r="3.5" />
+
+    <!-- Back-Right Motor -->
+    <circle fill="#1E293B" stroke="#0284C7" stroke-width="2.5" cx="76" cy="76" r="10" />
+    <circle fill="#38BDF8" cx="76" cy="76" r="3.5" />
+
+    <!-- Central Drone Fuselage Body -->
+    <path fill="#FFFFFF" d="M48,42 C48,39 60,39 60,42 L63,58 C63,65 45,65 45,58 Z" />
+
+    <!-- Drone Front Camera Glass / Lens -->
+    <circle fill="#0284C7" cx="54" cy="42" r="3.5" />
+
+    <!-- Drone Power LED / Status Dot -->
+    <circle fill="#16A34A" cx="54" cy="55" r="2" />
+
+    <!-- Sleek Wings / Aerodynamic Shell Trim -->
+    <path stroke="#0284C7" stroke-width="1.8" stroke-linecap="round" d="M46,47 L38,47 M62,47 L70,47" />
+</svg>
